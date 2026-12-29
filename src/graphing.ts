@@ -31,8 +31,9 @@ const CURVE_COLORS = [
 /**
  * Chart margins in px. Left is a floor, not a fixed value: the real left edge
  * is measured from the widest rendered y tick label (see renderPaymentsGraph).
+ * Right is padding so the plot never sits flush against the svg edge.
  */
-const MARGIN = { top: 14, right: 14, bottom: 44, minLeft: 30 }
+const MARGIN = { top: 14, right: 32, bottom: 44, minLeft: 30 }
 
 /** Gaps in px: caption to tick labels, tick labels to the axis line. */
 const CAPTION_GAP = 10

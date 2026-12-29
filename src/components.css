@@ -258,7 +258,7 @@
         '. . .'
         '. c .'
         '. . .';
-    grid-template-columns: 1in 1fr 1in;
+    grid-template-columns: 0.9in 1fr 0.9in;
     grid-template-rows: 10px 1fr 25px;
 }
 
