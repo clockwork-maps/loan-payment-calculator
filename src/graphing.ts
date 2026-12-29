@@ -31,12 +31,13 @@ const CURVE_COLORS = [
 /**
  * Chart margins in px. Left is a floor, not a fixed value: the real left edge
  * is measured from the widest rendered y tick label (see renderPaymentsGraph).
- * Right is padding so the plot never sits flush against the svg edge.
+ * Right is a small padding gap so the plot never sits flush against the svg
+ * edge while still taking a maximal horizontal slice.
  */
-const MARGIN = { top: 14, right: 32, bottom: 44, minLeft: 30 }
+const MARGIN = { top: 14, right: 15, bottom: 44, minLeft: 30 }
 
 /** Gaps in px: caption to tick labels, tick labels to the axis line. */
-const CAPTION_GAP = 10
+const CAPTION_GAP = 15
 const TICK_GAP = 8
 
 /** Legend row height in px. */
@@ -101,6 +102,9 @@ export function renderPaymentsGraph(
         .attr('class', 'chartAxisLabel')
         .attr('text-anchor', 'middle')
         .text(t.results.intervals)
+    // The caption is rotated, so its horizontal footprint is its height, not
+    // its text length; reserving the length would waste the chart's width.
+    const captionFootprint = yCaption.node()?.getBBox().height ?? 0
 
     const draw = (left: number, tickWidth: number): void => {
         const plotWidth = Math.max(0, bounds.width - left - MARGIN.right)
@@ -146,10 +150,11 @@ export function renderPaymentsGraph(
                     .tickFormat((d) => formatCount(Number(d))),
             )
 
-        // Center the caption in the gutter between the svg edge and the labels.
+        // Place the caption just left of the tick labels, rotated about its
+        // own center, with CAPTION_GAP between it and the labels.
         yCaption.attr(
             'transform',
-            `translate(${Math.max(6, (left - tickWidth) / 2)},${
+            `translate(${Math.max(6, left - tickWidth - CAPTION_GAP - captionFootprint / 2)},${
                 MARGIN.top + innerHeight / 2
             }) rotate(-90)`,
         )
@@ -164,12 +169,11 @@ export function renderPaymentsGraph(
         yAxis.selectAll<SVGTextElement, unknown>('.tick text').nodes(),
         (node) => node.getBBox().width,
     )
-    const captionWidth = yCaption.node()?.getBBox().width ?? 0
     // The axis takes the maximum plot space: the left edge sits exactly far
     // enough out for the caption, the gap, and the widest tick label.
     const left = Math.max(
         MARGIN.minLeft,
-        captionWidth + CAPTION_GAP + (measuredTickWidth ?? 0) + TICK_GAP,
+        captionFootprint + CAPTION_GAP + (measuredTickWidth ?? 0) + TICK_GAP,
     )
 
     // Pass two: the axis sits exactly far enough out for its labels and caption.
