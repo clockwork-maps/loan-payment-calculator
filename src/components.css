@@ -266,5 +266,48 @@
     grid-area: c;
     width: 100%;
     height: 100%;
-    background-color: red;
+    background-color: var(--secondaryColor);
+    border-radius: 8px;
+}
+
+.chartGrid line {
+    stroke: color-mix(in srgb, var(--accentOBlue) 12%, transparent);
+}
+
+.chartGrid path,
+.chartGrid text {
+    display: none;
+}
+
+.chartAxis path,
+.chartAxis line {
+    stroke: var(--OBInk);
+}
+
+.chartAxis text {
+    font-family: var(--textNumeric);
+    font-size: 0.65rem;
+    fill: var(--OBInk);
+}
+
+.chartAxisLabel {
+    font-family: var(--textDetail);
+    font-size: 0.7rem;
+    fill: var(--OBInk);
+}
+
+.chartCurve {
+    fill: none;
+    stroke-width: 2;
+    stroke-linecap: round;
+}
+
+.chartLegend line {
+    stroke-width: 2;
+}
+
+.chartLegend text {
+    font-family: var(--textNumeric);
+    font-size: 0.65rem;
+    fill: var(--OBInk);
 }

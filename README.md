@@ -27,6 +27,6 @@ A toggle for interest-before-payment is a possible future change.
 
 ## Known problems
 
-No known bugs. The graph draws cost curves without axes or labels, and mobile/print
-layouts are unimplemented — those are gaps in the feature set, tracked in the project
-notes, not defects.
+No known bugs. The graph draws cost curves with a grid, formatted axes, and a legend;
+mobile/print layouts are unimplemented — a gap in the feature set, tracked in the project
+notes, not a defect.

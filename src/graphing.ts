@@ -7,6 +7,8 @@ import * as d3 from 'd3'
 
 import { paymentLadder, simulatePaymentSeries } from 'src/core/loans.ts'
 import type { LoanRequest, PaycalcSeries } from 'src/core/types.ts'
+import { formatAmount, formatCount } from 'src/utilities/formatters.ts'
+import { t } from 'src/wording.ts'
 
 /**
  * The graph plots every GRAPH_LADDER_MODULUS-th ladder payment plus the first,
@@ -14,8 +16,19 @@ import type { LoanRequest, PaycalcSeries } from 'src/core/types.ts'
  */
 export const GRAPH_LADDER_MODULUS = 10
 
-/** Fraction of the chart box the axes span; the rest is margin. */
-const PLOT_FRACTION = 0.8
+/** Curve colors, read from the design tokens; beyond the list, curves repeat with a dash. */
+const CURVE_COLORS = [
+    'var(--accentSaffron)',
+    'var(--accentMGreen)',
+    'var(--accentPRed)',
+    'var(--accentOBlue)',
+]
+
+/** Chart margins in px: room for tick labels and the axis captions. */
+const MARGIN = { top: 14, right: 14, bottom: 34, left: 58 }
+
+/** Legend row height in px. */
+const LEGEND_ROW = 14
 
 /** Payment amounts the graph plots: a readable subset of the full ladder. */
 export function graphLadder(request: LoanRequest): number[] {
@@ -35,7 +48,8 @@ export function graphSeries(
 }
 
 /**
- * Redraw the loan curves in the given svg element. The element is passed in
+ * Redraw the loan curves in the given svg element: grid, axes with formatted
+ * ticks, one curve per plotted payment, and a legend. The element is passed in
  * rather than looked up, so the caller owns the DOM id.
  */
 export function renderPaymentsGraph(
@@ -50,27 +64,123 @@ export function renderPaymentsGraph(
     if (series.length === 0) return
 
     const bounds = chart.getBoundingClientRect()
-    const costScale = d3
-        .scaleLinear()
-        .domain([0, Math.max(...series[0].costLog)])
-        .range([0, bounds.height * PLOT_FRACTION])
-    const intervalScale = d3
-        .scaleLinear()
-        .domain([0, Math.max(...series[0].intervals)])
-        .range([0, bounds.width * PLOT_FRACTION])
+    const innerWidth = Math.max(0, bounds.width - MARGIN.left - MARGIN.right)
+    const innerHeight = Math.max(0, bounds.height - MARGIN.top - MARGIN.bottom)
+    const maxCost = d3.max(series, (s) => d3.max(s.costLog) ?? 0) ?? 0
+    const maxIntervals = d3.max(series, (s) => d3.max(s.intervals) ?? 0) ?? 0
 
-    const line = d3
-        .line<number>()
-        .x((_, i) => intervalScale(series[0].intervals[i]))
-        .y((d) => costScale(d))
+    const x = d3
+        .scaleLinear()
+        .domain([0, maxIntervals])
+        .range([MARGIN.left, MARGIN.left + innerWidth])
+    const y = d3
+        .scaleLinear()
+        .domain([0, maxCost])
+        .range([MARGIN.top + innerHeight, MARGIN.top])
+
+    const curveColor = (index: number): string =>
+        CURVE_COLORS[index % CURVE_COLORS.length]
+    const dashed = (index: number): string | null =>
+        index >= CURVE_COLORS.length ? '6 3' : null
+
+    // Grid first, so curves and axes draw over it.
+    selection
+        .append('g')
+        .attr('class', 'chartGrid')
+        .attr('transform', `translate(${MARGIN.left},0)`)
+        .call(
+            d3
+                .axisLeft(y)
+                .ticks(5)
+                .tickSize(-innerWidth)
+                .tickFormat(() => ''),
+        )
+    selection
+        .append('g')
+        .attr('class', 'chartGrid')
+        .attr('transform', `translate(0,${MARGIN.top + innerHeight})`)
+        .call(
+            d3
+                .axisBottom(x)
+                .ticks(6)
+                .tickSize(-innerHeight)
+                .tickFormat(() => ''),
+        )
 
     selection
         .append('g')
-        .selectAll('path')
-        .data(series)
-        .join('path')
-        .attr('d', (s) => line(s.costLog) ?? '')
-        .attr('fill', 'none')
-        .attr('stroke', 'currentColor')
-        .attr('stroke-opacity', 0.6)
+        .attr('class', 'chartAxis')
+        .attr('transform', `translate(${MARGIN.left},0)`)
+        .call(
+            d3
+                .axisLeft(y)
+                .ticks(5)
+                .tickFormat((d) => formatCount(Number(d))),
+        )
+    selection
+        .append('g')
+        .attr('class', 'chartAxis')
+        .attr('transform', `translate(0,${MARGIN.top + innerHeight})`)
+        .call(
+            d3
+                .axisBottom(x)
+                .ticks(6)
+                .tickFormat((d) => formatCount(Number(d))),
+        )
+
+    selection
+        .append('text')
+        .attr('class', 'chartAxisLabel')
+        .attr(
+            'transform',
+            `translate(${MARGIN.left - 42},${MARGIN.top + innerHeight / 2}) rotate(-90)`,
+        )
+        .attr('text-anchor', 'middle')
+        .text(t.results.totalCost)
+    selection
+        .append('text')
+        .attr('class', 'chartAxisLabel')
+        .attr('x', MARGIN.left + innerWidth / 2)
+        .attr('y', bounds.height - 4)
+        .attr('text-anchor', 'middle')
+        .text(t.results.intervals)
+
+    series.forEach((s, index) => {
+        const path = d3
+            .line<number>()
+            .x((_, i) => x(s.intervals[i]))
+            .y((d) => y(d))(s.costLog)
+        const curve = selection
+            .append('path')
+            .attr('class', 'chartCurve')
+            .attr('d', path ?? '')
+            .style('stroke', curveColor(index))
+        const curveDash = dashed(index)
+        if (curveDash !== null) curve.style('stroke-dasharray', curveDash)
+    })
+
+    const legend = selection
+        .append('g')
+        .attr('class', 'chartLegend')
+        .attr(
+            'transform',
+            `translate(${MARGIN.left + innerWidth - 84},${
+                MARGIN.top + innerHeight - series.length * LEGEND_ROW - 4
+            })`,
+        )
+    series.forEach((s, index) => {
+        const row = legend
+            .append('g')
+            .attr('transform', `translate(0,${index * LEGEND_ROW})`)
+        const legendLine = row
+            .append('line')
+            .attr('x2', 16)
+            .style('stroke', curveColor(index))
+        const dash = dashed(index)
+        if (dash !== null) legendLine.style('stroke-dasharray', dash)
+        row.append('text')
+            .attr('x', 20)
+            .attr('y', 3)
+            .text(formatAmount(s.payment))
+    })
 }
