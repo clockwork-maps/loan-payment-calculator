@@ -25,6 +25,11 @@ export class CalcResults extends LitElement {
 
     // TypeScript private, not #private: legacy decorators cannot target # fields.
     @state() private results: PaycalcResult[] | null = null
+    @state() private graphPending = false
+
+    // Debounce handle for graph redraws; clearGraphTimer cancels the pending
+    // timer so only the last keystroke's redraw ever fires.
+    private graphTimer: ReturnType<typeof setTimeout> | null = null
 
     static styles = [unsafeCSS(shared), unsafeCSS(host)]
 
@@ -94,7 +99,13 @@ export class CalcResults extends LitElement {
                     ${this.#table(LADDER_COLUMN_SPLIT, LADDER_SIZE)}
                 </article>
                 <article class="graphicalDisplay">
-                    <svg id="chart"></svg>
+                    ${
+                        this.graphPending
+                            ? html`<p class="graphPending">
+                                  ${t.results.drawingGraph}
+                              </p>`
+                            : html`<svg id="chart"></svg>`
+                    }
                 </article>
             </section>
         `
@@ -107,20 +118,48 @@ export class CalcResults extends LitElement {
             changed.has('amortizationFactor')
         if (!primaryChanged) return
         const nonZero = this.initialAmount !== 0 && this.interestLiteral !== 0
-        if (nonZero) {
-            this.results = paycalcLadder(
-                { amount: this.initialAmount, rate: this.interestLiteral },
-                this.#rate(),
-            )
+        if (!nonZero) {
+            this.clearGraphTimer()
+            this.graphPending = false
+            return
+        }
+        this.results = paycalcLadder(
+            { amount: this.initialAmount, rate: this.interestLiteral },
+            this.#rate(),
+        )
+        this.scheduleGraphRender()
+    }
+
+    override disconnectedCallback(): void {
+        super.disconnectedCallback()
+        this.clearGraphTimer()
+    }
+
+    /** Wait for input to settle, then draw; show the pending message meanwhile. */
+    scheduleGraphRender(): void {
+        this.clearGraphTimer()
+        this.graphPending = true
+        this.graphTimer = setTimeout(() => {
+            this.graphTimer = null
+            this.graphPending = false
             const chart = this.renderRoot.querySelector('#chart')
             if (chart instanceof SVGSVGElement) {
                 renderPaymentsGraph(
-                    { amount: this.initialAmount, rate: this.interestLiteral },
+                    {
+                        amount: this.initialAmount,
+                        rate: this.interestLiteral,
+                    },
                     this.#rate(),
                     chart,
                 )
             }
-        }
+        }, 250)
+    }
+
+    clearGraphTimer(): void {
+        if (this.graphTimer === null) return
+        clearTimeout(this.graphTimer)
+        this.graphTimer = null
     }
 }
 

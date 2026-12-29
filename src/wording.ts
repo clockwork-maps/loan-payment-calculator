@@ -22,6 +22,7 @@ export const t = {
         intervals: 'Intervals',
         totalCost: 'Total Cost',
         pending: '. . .',
+        drawingGraph: 'Drawing graph . . .',
     },
     numericInput: {
         awaitingInput: 'Awaiting input',

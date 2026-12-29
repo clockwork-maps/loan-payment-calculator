@@ -28,8 +28,15 @@ const CURVE_COLORS = [
     'var(--accentOBlue)',
 ]
 
-/** Chart margins in px: room for tick labels and the axis captions. */
-const MARGIN = { top: 14, right: 14, bottom: 44, left: 76 }
+/**
+ * Chart margins in px. Left is a floor, not a fixed value: the real left edge
+ * is measured from the widest rendered y tick label (see renderPaymentsGraph).
+ */
+const MARGIN = { top: 14, right: 14, bottom: 44, minLeft: 30 }
+
+/** Gaps in px: caption to tick labels, tick labels to the axis line. */
+const CAPTION_GAP = 10
+const TICK_GAP = 8
 
 /** Legend row height in px. */
 const LEGEND_ROW = 14
@@ -68,92 +75,115 @@ export function renderPaymentsGraph(
     if (series.length === 0) return
 
     const bounds = chart.getBoundingClientRect()
-    const innerWidth = Math.max(0, bounds.width - MARGIN.left - MARGIN.right)
     const innerHeight = Math.max(0, bounds.height - MARGIN.top - MARGIN.bottom)
     const maxCost = d3.max(series, (s) => d3.max(s.costLog) ?? 0) ?? 0
     const maxIntervals = d3.max(series, (s) => d3.max(s.intervals) ?? 0) ?? 0
-
-    const x = d3
-        .scaleLinear()
-        .domain([0, maxIntervals])
-        .range([MARGIN.left, MARGIN.left + innerWidth])
-    const y = d3
-        .scaleLinear()
-        .domain([0, maxCost])
-        .range([MARGIN.top + innerHeight, MARGIN.top])
 
     const curveColor = (index: number): string =>
         CURVE_COLORS[index % CURVE_COLORS.length]
     const dashed = (index: number): string | null =>
         index >= CURVE_COLORS.length ? '6 3' : null
 
-    // Grid first, so curves and axes draw over it.
-    selection
-        .append('g')
-        .attr('class', 'chartGrid')
-        .attr('transform', `translate(${MARGIN.left},0)`)
-        .call(
+    // The y axis positions itself: draw once at the floor, measure the widest
+    // tick label, then redraw with the left edge set to fit it plus the caption.
+    const gridY = selection.append('g').attr('class', 'chartGrid')
+    const gridX = selection.append('g').attr('class', 'chartGrid')
+    const yAxis = selection.append('g').attr('class', 'chartAxis')
+    const xAxis = selection.append('g').attr('class', 'chartAxis')
+    const yCaption = selection
+        .append('text')
+        .attr('class', 'chartAxisLabel')
+        .attr('text-anchor', 'middle')
+        .text(t.results.totalCost)
+    const xCaption = selection
+        .append('text')
+        .attr('class', 'chartAxisLabel')
+        .attr('text-anchor', 'middle')
+        .text(t.results.intervals)
+
+    const draw = (left: number): void => {
+        const plotWidth = Math.max(0, bounds.width - left - MARGIN.right)
+        const x = d3
+            .scaleLinear()
+            .domain([0, maxIntervals])
+            .range([left, left + plotWidth])
+        const y = d3
+            .scaleLinear()
+            .domain([0, maxCost])
+            .range([MARGIN.top + innerHeight, MARGIN.top])
+
+        // Grid first, so curves and axes draw over it.
+        gridY.attr('transform', `translate(${left},0)`).call(
             d3
                 .axisLeft(y)
                 .ticks(5)
-                .tickSize(-innerWidth)
+                .tickSize(-plotWidth)
                 .tickFormat(() => ''),
         )
-    selection
-        .append('g')
-        .attr('class', 'chartGrid')
-        .attr('transform', `translate(0,${MARGIN.top + innerHeight})`)
-        .call(
-            d3
-                .axisBottom(x)
-                .ticks(6)
-                .tickSize(-innerHeight)
-                .tickFormat(() => ''),
-        )
+        gridX
+            .attr('transform', `translate(0,${MARGIN.top + innerHeight})`)
+            .call(
+                d3
+                    .axisBottom(x)
+                    .ticks(6)
+                    .tickSize(-innerHeight)
+                    .tickFormat(() => ''),
+            )
 
-    selection
-        .append('g')
-        .attr('class', 'chartAxis')
-        .attr('transform', `translate(${MARGIN.left},0)`)
-        .call(
+        yAxis.attr('transform', `translate(${left},0)`).call(
             d3
                 .axisLeft(y)
                 .ticks(5)
                 .tickFormat((d) => formatCompact(Number(d))),
         )
-    selection
-        .append('g')
-        .attr('class', 'chartAxis')
-        .attr('transform', `translate(0,${MARGIN.top + innerHeight})`)
-        .call(
-            d3
-                .axisBottom(x)
-                .ticks(6)
-                .tickFormat((d) => formatCount(Number(d))),
-        )
+        xAxis
+            .attr('transform', `translate(0,${MARGIN.top + innerHeight})`)
+            .call(
+                d3
+                    .axisBottom(x)
+                    .ticks(6)
+                    .tickFormat((d) => formatCount(Number(d))),
+            )
 
-    selection
-        .append('text')
-        .attr('class', 'chartAxisLabel')
-        .attr(
+        yCaption.attr(
             'transform',
             `translate(14,${MARGIN.top + innerHeight / 2}) rotate(-90)`,
         )
-        .attr('text-anchor', 'middle')
-        .text(t.results.totalCost)
-    selection
-        .append('text')
-        .attr('class', 'chartAxisLabel')
-        .attr('x', MARGIN.left + innerWidth / 2)
-        .attr('y', bounds.height - MARGIN.bottom + 30)
-        .attr('text-anchor', 'middle')
-        .text(t.results.intervals)
+        xCaption
+            .attr('x', left + plotWidth / 2)
+            .attr('y', bounds.height - MARGIN.bottom + 30)
+    }
+
+    // Pass one: the axis at the floor, just wide enough to measure tick labels.
+    draw(MARGIN.minLeft)
+    const tickWidth = d3.max(
+        yAxis.selectAll<SVGTextElement, unknown>('.tick text').nodes(),
+        (node) => node.getBBox().width,
+    )
+    const captionWidth = yCaption.node()?.getBBox().width ?? 0
+    const left = Math.max(
+        MARGIN.minLeft,
+        captionWidth + CAPTION_GAP + (tickWidth ?? 0) + TICK_GAP,
+    )
+
+    // Pass two: the axis sits exactly far enough out for its labels and caption.
+    draw(left)
+
+    const plotWidth = Math.max(0, bounds.width - left - MARGIN.right)
+    const xScale = d3
+        .scaleLinear()
+        .domain([0, maxIntervals])
+        .range([left, left + plotWidth])
+    const yScale = d3
+        .scaleLinear()
+        .domain([0, maxCost])
+        .range([MARGIN.top + innerHeight, MARGIN.top])
 
     series.forEach((s, index) => {
         const path = d3
             .line<number>()
-            .x((_, i) => x(s.intervals[i]))
-            .y((d) => y(d))(s.costLog)
+            .x((_, i) => xScale(s.intervals[i]))
+            .y((d) => yScale(d))(s.costLog)
         const curve = selection
             .append('path')
             .attr('class', 'chartCurve')
@@ -168,7 +198,7 @@ export function renderPaymentsGraph(
         .attr('class', 'chartLegend')
         .attr(
             'transform',
-            `translate(${MARGIN.left + innerWidth - 84},${
+            `translate(${left + plotWidth - 84},${
                 MARGIN.top + innerHeight - series.length * LEGEND_ROW - 4
             })`,
         )

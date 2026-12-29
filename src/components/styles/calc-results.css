@@ -1,6 +1,19 @@
-:host {
-    position: relative;
-    display: block;
-    height: 11in;
-    width: 8.5in;
+@keyframes graphPendingPulse {
+    0%,
+    100% {
+        opacity: 0.35;
+    }
+
+    50% {
+        opacity: 1;
+    }
+}
+
+.graphPending {
+    align-self: center;
+    margin: auto;
+    font-family: var(--textDetail);
+    font-size: 0.9rem;
+    color: var(--OBInk);
+    animation: graphPendingPulse 1.2s ease-in-out infinite;
 }
