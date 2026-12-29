@@ -7,7 +7,11 @@ import * as d3 from 'd3'
 
 import { paymentLadder, simulatePaymentSeries } from 'src/core/loans.ts'
 import type { LoanRequest, PaycalcSeries } from 'src/core/types.ts'
-import { formatAmount, formatCount } from 'src/utilities/formatters.ts'
+import {
+    formatAmount,
+    formatCompact,
+    formatCount,
+} from 'src/utilities/formatters.ts'
 import { t } from 'src/wording.ts'
 
 /**
@@ -25,7 +29,7 @@ const CURVE_COLORS = [
 ]
 
 /** Chart margins in px: room for tick labels and the axis captions. */
-const MARGIN = { top: 14, right: 14, bottom: 34, left: 58 }
+const MARGIN = { top: 14, right: 14, bottom: 44, left: 76 }
 
 /** Legend row height in px. */
 const LEGEND_ROW = 14
@@ -115,7 +119,7 @@ export function renderPaymentsGraph(
             d3
                 .axisLeft(y)
                 .ticks(5)
-                .tickFormat((d) => formatCount(Number(d))),
+                .tickFormat((d) => formatCompact(Number(d))),
         )
     selection
         .append('g')
@@ -133,7 +137,7 @@ export function renderPaymentsGraph(
         .attr('class', 'chartAxisLabel')
         .attr(
             'transform',
-            `translate(${MARGIN.left - 42},${MARGIN.top + innerHeight / 2}) rotate(-90)`,
+            `translate(14,${MARGIN.top + innerHeight / 2}) rotate(-90)`,
         )
         .attr('text-anchor', 'middle')
         .text(t.results.totalCost)
@@ -141,7 +145,7 @@ export function renderPaymentsGraph(
         .append('text')
         .attr('class', 'chartAxisLabel')
         .attr('x', MARGIN.left + innerWidth / 2)
-        .attr('y', bounds.height - 4)
+        .attr('y', bounds.height - MARGIN.bottom + 30)
         .attr('text-anchor', 'middle')
         .text(t.results.intervals)
 
