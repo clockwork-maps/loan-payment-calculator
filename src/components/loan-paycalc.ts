@@ -17,21 +17,6 @@ export class LoanPaycalc extends LitElement {
 
     static styles = [unsafeCSS(shared), unsafeCSS(host)]
 
-    render() {
-        return html`
-            <user-inputs
-                @cast-initial=${this.#onInitialAmount}
-                @cast-literal=${this.#onInterestLiteral}
-                @cast-amortization=${this.#onAmortizationFactor}
-            ></user-inputs>
-            <calc-results
-                .initialAmount=${this.initialAmount}
-                .interestLiteral=${this.interestLiteral}
-                .amortizationFactor=${this.amortizationFactor}
-            ></calc-results>
-        `
-    }
-
     #onInitialAmount(e: CustomEvent): void {
         const update: number | undefined = e.detail
         if (update !== undefined) this.initialAmount = update
@@ -45,6 +30,21 @@ export class LoanPaycalc extends LitElement {
     #onAmortizationFactor(e: CustomEvent): void {
         const update: number | undefined = e.detail
         if (update !== undefined) this.amortizationFactor = Math.max(1, update)
+    }
+
+    render() {
+        return html`
+            <user-inputs
+                @cast-initial=${this.#onInitialAmount}
+                @cast-literal=${this.#onInterestLiteral}
+                @cast-amortization=${this.#onAmortizationFactor}
+            ></user-inputs>
+            <calc-results
+                .initialAmount=${this.initialAmount}
+                .interestLiteral=${this.interestLiteral}
+                .amortizationFactor=${this.amortizationFactor}
+            ></calc-results>
+        `
     }
 }
 

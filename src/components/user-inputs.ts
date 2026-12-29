@@ -19,6 +19,42 @@ export class UserInputs extends LitElement {
 
     static styles = [unsafeCSS(shared), unsafeCSS(host)]
 
+    #onInitialAmount(e: CustomEvent): void {
+        const update: number | undefined = e.detail
+        if (update === undefined) return
+        this.initialAmount = update
+        this.dispatchEvent(
+            new CustomEvent('cast-initial', {
+                bubbles: true,
+                detail: this.initialAmount,
+            }),
+        )
+    }
+
+    #onInterestLiteral(e: CustomEvent): void {
+        const update: number | undefined = e.detail
+        if (update === undefined) return
+        this.interestLiteral = update
+        this.dispatchEvent(
+            new CustomEvent('cast-literal', {
+                bubbles: true,
+                detail: this.interestLiteral,
+            }),
+        )
+    }
+
+    #onAmortizationFactor(e: CustomEvent): void {
+        const update: number | undefined = e.detail
+        if (update === undefined) return
+        this.amortizationFactor = Math.max(1, update)
+        this.dispatchEvent(
+            new CustomEvent('cast-amortization', {
+                bubbles: true,
+                detail: this.amortizationFactor,
+            }),
+        )
+    }
+
     render() {
         const rate = collectionRate(
             { amount: this.initialAmount, rate: this.interestLiteral },
@@ -58,42 +94,6 @@ export class UserInputs extends LitElement {
                 </div>
             </article>
         `
-    }
-
-    #onInitialAmount(e: CustomEvent): void {
-        const update: number | undefined = e.detail
-        if (update === undefined) return
-        this.initialAmount = update
-        this.dispatchEvent(
-            new CustomEvent('cast-initial', {
-                bubbles: true,
-                detail: this.initialAmount,
-            }),
-        )
-    }
-
-    #onInterestLiteral(e: CustomEvent): void {
-        const update: number | undefined = e.detail
-        if (update === undefined) return
-        this.interestLiteral = update
-        this.dispatchEvent(
-            new CustomEvent('cast-literal', {
-                bubbles: true,
-                detail: this.interestLiteral,
-            }),
-        )
-    }
-
-    #onAmortizationFactor(e: CustomEvent): void {
-        const update: number | undefined = e.detail
-        if (update === undefined) return
-        this.amortizationFactor = Math.max(1, update)
-        this.dispatchEvent(
-            new CustomEvent('cast-amortization', {
-                bubbles: true,
-                detail: this.amortizationFactor,
-            }),
-        )
     }
 }
 

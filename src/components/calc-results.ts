@@ -28,6 +28,45 @@ export class CalcResults extends LitElement {
 
     static styles = [unsafeCSS(shared), unsafeCSS(host)]
 
+    #rate(): number {
+        return collectionRate(
+            { amount: this.initialAmount, rate: this.interestLiteral },
+            this.amortizationFactor,
+        )
+    }
+
+    #table(from: number, to: number): TemplateResult {
+        const rows = Array.from({ length: to - from }, (_, i) => {
+            const entry = this.results?.[from + i]
+            if (entry === undefined) {
+                return html`<tr>
+                    <td>${t.results.pending}</td>
+                    <td>${t.results.pending}</td>
+                    <td>${t.results.pending}</td>
+                </tr>`
+            }
+            return html`<tr>
+                <td>${formatAmount(entry.payment)}</td>
+                <td>${formatCount(entry.intervals)}</td>
+                <td>${formatAmount(entry.totalCost)}</td>
+            </tr>`
+        })
+        return html`
+            <table class="payTable">
+                <thead>
+                    <tr>
+                        <th>${t.results.payment}</th>
+                        <th>${t.results.intervals}</th>
+                        <th>${t.results.totalCost}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    ${rows}
+                </tbody>
+            </table>
+        `
+    }
+
     render() {
         const rate = this.#rate()
         return html`
@@ -82,45 +121,6 @@ export class CalcResults extends LitElement {
                 )
             }
         }
-    }
-
-    #rate(): number {
-        return collectionRate(
-            { amount: this.initialAmount, rate: this.interestLiteral },
-            this.amortizationFactor,
-        )
-    }
-
-    #table(from: number, to: number): TemplateResult {
-        const rows = Array.from({ length: to - from }, (_, i) => {
-            const entry = this.results?.[from + i]
-            if (entry === undefined) {
-                return html`<tr>
-                    <td>${t.results.pending}</td>
-                    <td>${t.results.pending}</td>
-                    <td>${t.results.pending}</td>
-                </tr>`
-            }
-            return html`<tr>
-                <td>${formatAmount(entry.payment)}</td>
-                <td>${formatCount(entry.intervals)}</td>
-                <td>${formatAmount(entry.totalCost)}</td>
-            </tr>`
-        })
-        return html`
-            <table class="payTable">
-                <thead>
-                    <tr>
-                        <th>${t.results.payment}</th>
-                        <th>${t.results.intervals}</th>
-                        <th>${t.results.totalCost}</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    ${rows}
-                </tbody>
-            </table>
-        `
     }
 }
 

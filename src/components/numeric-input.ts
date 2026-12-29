@@ -23,21 +23,6 @@ export class NumericInput extends LitElement {
 
     static styles = unsafeCSS(shared)
 
-    render() {
-        return html`
-            <fieldset class="inputComponent">
-                <legend class="iCLegend">${this.legend}</legend>
-                <input
-                    @input=${this.#parseNumeric}
-                    class="userInput"
-                    type="text"
-                    placeholder=${this.placeholder}
-                />
-                <p class=${this.displayClass}>${this.display}</p>
-            </fieldset>
-        `
-    }
-
     #parseNumeric(e: Event): void {
         const input = e.target as HTMLInputElement
         const raw = input.value
@@ -55,6 +40,21 @@ export class NumericInput extends LitElement {
             this.display = t.numericInput.invalid
             this.displayClass = 'displayMessage displayFalse'
         }
+    }
+
+    render() {
+        return html`
+            <fieldset class="inputComponent">
+                <legend class="iCLegend">${this.legend}</legend>
+                <input
+                    @input=${this.#parseNumeric}
+                    class="userInput"
+                    type="text"
+                    placeholder=${this.placeholder}
+                />
+                <p class=${this.displayClass}>${this.display}</p>
+            </fieldset>
+        `
     }
 }
 
