@@ -4,7 +4,7 @@ import { html, LitElement, nothing, unsafeCSS } from 'lit'
 import { customElement, property, state } from 'lit/decorators.js'
 import { LADDER_COLUMN_SPLIT, LADDER_SIZE } from 'src/core/constants.ts'
 import { collectionRate, paycalcLadder } from 'src/core/loans.ts'
-import type { PaycalcResult } from 'src/core/types.ts'
+import type { LoanRequest, PaycalcResult } from 'src/core/types.ts'
 import { renderPaymentsGraph } from 'src/graphing.ts'
 import {
     formatAmount,
@@ -33,11 +33,15 @@ export class CalcResults extends LitElement {
 
     static styles = [unsafeCSS(shared), unsafeCSS(host)]
 
+    #request(): LoanRequest {
+        return {
+            amount: this.initialAmount,
+            rate: collectionRate(this.interestLiteral, this.amortizationFactor),
+        }
+    }
+
     #rate(): number {
-        return collectionRate(
-            { amount: this.initialAmount, rate: this.interestLiteral },
-            this.amortizationFactor,
-        )
+        return collectionRate(this.interestLiteral, this.amortizationFactor)
     }
 
     #table(from: number, to: number): TemplateResult {
@@ -124,10 +128,7 @@ export class CalcResults extends LitElement {
             this.graphPending = false
             return
         }
-        this.results = paycalcLadder(
-            { amount: this.initialAmount, rate: this.interestLiteral },
-            this.#rate(),
-        )
+        this.results = paycalcLadder(this.#request())
         this.scheduleGraphRender()
     }
 
@@ -145,14 +146,7 @@ export class CalcResults extends LitElement {
             this.graphPending = false
             const chart = this.renderRoot.querySelector('#chart')
             if (chart instanceof SVGSVGElement) {
-                renderPaymentsGraph(
-                    {
-                        amount: this.initialAmount,
-                        rate: this.interestLiteral,
-                    },
-                    this.#rate(),
-                    chart,
-                )
+                renderPaymentsGraph(this.#request(), chart)
             }
         }, 250)
     }

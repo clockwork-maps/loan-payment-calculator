@@ -57,7 +57,7 @@ export class UserInputs extends LitElement {
 
     render() {
         const rate = collectionRate(
-            { amount: this.initialAmount, rate: this.interestLiteral },
+            this.interestLiteral,
             this.amortizationFactor,
         )
         return html`

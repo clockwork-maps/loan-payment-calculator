@@ -1,6 +1,11 @@
 /**
  * Values built from the constants: the payment ladder and the pure loan math.
  * No UI imports here; everything is deterministic given (amount, rate).
+ *
+ * One request shape flows through the whole module: `rate` is the effective
+ * per-interval rate the loan accrues at, already folded with the amortization
+ * factor. The ladder and the simulators must read the same request, or the
+ * ladder's floor no longer tracks the rate the simulation charges.
  */
 
 import {
@@ -17,17 +22,26 @@ export function interest(amount: number, rate: number): number {
     return amount * rate
 }
 
-/** The effective per-interval rate for a loan request. */
+/** The effective per-interval rate a loan request accrues at: the literal rate
+ * scaled down by the amortization factor, floored at the full rate. Callers
+ * fold the factor in once, at the boundary, so the request they pass on is the
+ * only rate the ladder and the simulators ever see. */
 export function collectionRate(
-    request: LoanRequest,
+    rate: number,
     amortizationFactor: number,
 ): number {
-    return request.rate / Math.max(MIN_AMORTIZATION_FACTOR, amortizationFactor)
+    return rate / Math.max(MIN_AMORTIZATION_FACTOR, amortizationFactor)
 }
 
 /**
  * The generated payment ladder: LADDER_SIZE payments from just above the
  * first-period interest upward. Single source for both the tables and the graph.
+ *
+ * The floor sits above the amortization cliff — the payment below which the
+ * balance grows instead of shrinking — so every generated payment amortizes.
+ * Under this module's dynamics (`cost -= payment; cost += interest(cost)`)
+ * the cliff is `amount * rate / (1 + rate)`; the floor exceeds it by at least
+ * 10% for every positive rate, because `1.1 * r > r / (1 + r)`.
  */
 export function paymentLadder(request: LoanRequest): number[] {
     const base = interest(request.amount, request.rate)
@@ -39,17 +53,18 @@ export function paymentLadder(request: LoanRequest): number[] {
 /** Simulate one payment amount against the loan until it is paid off. */
 export function simulatePayment(
     request: LoanRequest,
-    rate: number,
     payment: number,
 ): PaycalcResult {
+    const rate = request.rate
     let cost = request.amount
     let totalCost = request.amount
     let intervals = 0
     let payoff: PaycalcResult | undefined
     while (cost > 0) {
-        // Bound the loop: a payment too small to cover first-period interest grows
-        // the balance forever. The pre-refactor code had no guard here and ran to
-        // Infinity; the bound turns that into an actionable error.
+        // Bound the loop: a payment at or below the amortization cliff
+        // (`amount * rate / (1 + rate)`) grows the balance forever. The
+        // pre-refactor code had no guard here and ran to Infinity; the bound
+        // turns that into an actionable error.
         if (intervals >= MAX_SIMULATION_INTERVALS) {
             throw new Error(
                 `Payment ${payment} never amortizes a loan of ${request.amount} at rate ${rate} ` +
@@ -77,9 +92,9 @@ export function simulatePayment(
 /** Simulate one payment amount keeping the full balance history for plotting. */
 export function simulatePaymentSeries(
     request: LoanRequest,
-    rate: number,
     payment: number,
 ): PaycalcSeries {
+    const rate = request.rate
     let cost = request.amount
     let totalCost = request.amount
     const costLog: number[] = [cost]
@@ -104,21 +119,15 @@ export function simulatePaymentSeries(
 }
 
 /** The full ladder of results: every generated payment, in ladder order. */
-export function paycalcLadder(
-    request: LoanRequest,
-    rate: number,
-): PaycalcResult[] {
+export function paycalcLadder(request: LoanRequest): PaycalcResult[] {
     return paymentLadder(request).map((payment) =>
-        simulatePayment(request, rate, payment),
+        simulatePayment(request, payment),
     )
 }
 
 /** The full ladder of series, for the graph. */
-export function paycalcSeries(
-    request: LoanRequest,
-    rate: number,
-): PaycalcSeries[] {
+export function paycalcSeries(request: LoanRequest): PaycalcSeries[] {
     return paymentLadder(request).map((payment) =>
-        simulatePaymentSeries(request, rate, payment),
+        simulatePaymentSeries(request, payment),
     )
 }

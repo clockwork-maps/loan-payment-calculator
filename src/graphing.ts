@@ -51,12 +51,9 @@ export function graphLadder(request: LoanRequest): number[] {
 }
 
 /** Series for the plotted payments only. */
-export function graphSeries(
-    request: LoanRequest,
-    rate: number,
-): PaycalcSeries[] {
+export function graphSeries(request: LoanRequest): PaycalcSeries[] {
     return graphLadder(request).map((payment) =>
-        simulatePaymentSeries(request, rate, payment),
+        simulatePaymentSeries(request, payment),
     )
 }
 
@@ -67,10 +64,9 @@ export function graphSeries(
  */
 export function renderPaymentsGraph(
     request: LoanRequest,
-    rate: number,
     chart: SVGSVGElement,
 ): void {
-    const series = graphSeries(request, rate)
+    const series = graphSeries(request)
     const selection: d3.Selection<SVGSVGElement, unknown, null, undefined> =
         d3.select(chart)
     selection.selectAll('*').remove()
