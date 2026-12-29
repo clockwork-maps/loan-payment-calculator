@@ -38,9 +38,6 @@ const MARGIN = { top: 14, right: 14, bottom: 44, minLeft: 30 }
 const CAPTION_GAP = 10
 const TICK_GAP = 8
 
-/** Fraction of the chart width the left margin may claim, for balance. */
-const LEFT_FRACTION = 0.15
-
 /** Legend row height in px. */
 const LEGEND_ROW = 14
 
@@ -148,7 +145,7 @@ export function renderPaymentsGraph(
                     .tickFormat((d) => formatCount(Number(d))),
             )
 
-        // Center the caption in the space left of the tick labels.
+        // Center the caption in the gutter between the svg edge and the labels.
         yCaption.attr(
             'transform',
             `translate(${Math.max(6, (left - tickWidth) / 2)},${
@@ -167,13 +164,12 @@ export function renderPaymentsGraph(
         (node) => node.getBBox().width,
     )
     const captionWidth = yCaption.node()?.getBBox().width ?? 0
-    const minLeft = Math.max(
+    // The axis takes the maximum plot space: the left edge sits exactly far
+    // enough out for the caption, the gap, and the widest tick label.
+    const left = Math.max(
         MARGIN.minLeft,
         captionWidth + CAPTION_GAP + (measuredTickWidth ?? 0) + TICK_GAP,
     )
-    // Claim a fraction of the width for balance, but never less than the
-    // measured minimum the labels and caption need.
-    const left = Math.max(minLeft, Math.round(bounds.width * LEFT_FRACTION))
 
     // Pass two: the axis sits exactly far enough out for its labels and caption.
     draw(left, measuredTickWidth ?? 0)
