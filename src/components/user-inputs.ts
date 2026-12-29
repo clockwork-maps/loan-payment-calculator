@@ -12,88 +12,93 @@ import shared from 'src/components.css?inline'
 /** The three loan input fields and their formatted live readouts. */
 @customElement('user-inputs')
 export class UserInputs extends LitElement {
-  @state() private _initialAmount = 0
-  @state() private _interestLiteral = 0
-  @state() private _amortizationFactor = 1
+    // TypeScript private, not #private: legacy decorators cannot target # fields.
+    @state() private initialAmount = 0
+    @state() private interestLiteral = 0
+    @state() private amortizationFactor = 1
 
-  static styles = [unsafeCSS(shared), unsafeCSS(host)]
+    static styles = [unsafeCSS(shared), unsafeCSS(host)]
 
-  render() {
-    const rate = collectionRate(
-      { amount: this._initialAmount, rate: this._interestLiteral },
-      this._amortizationFactor,
-    )
-    return html`
-      <article class="controls">
-        <h5 class="cTitle">${t.app.title}</h5>
-        <div class="cBox">
-          <numeric-input
-            @numeric-update=${this._onInitialAmount}
-            legend=${t.inputs.initialAmount}
-          ></numeric-input>
-          <p class="numericDisplay">${formatAmount(this._initialAmount)}</p>
-        </div>
-        <div class="cBox">
-          <numeric-input
-            @numeric-update=${this._onInterestLiteral}
-            legend=${t.inputs.interestLiteral}
-          ></numeric-input>
-          <p class="numericDisplay">
-            ${formatPercent(this._interestLiteral)} ${t.inputs.interestSuffix}
-          </p>
-        </div>
-        <div class="cBox">
-          <numeric-input
-            @numeric-update=${this._onAmortizationFactor}
-            legend=${t.inputs.amortizationFactor}
-          ></numeric-input>
-          <p class="numericDisplay">
-            ${formatPercent(rate)} ${t.inputs.amortizedInterestSuffix}
-          </p>
-        </div>
-      </article>
-    `
-  }
+    render() {
+        const rate = collectionRate(
+            { amount: this.initialAmount, rate: this.interestLiteral },
+            this.amortizationFactor,
+        )
+        return html`
+            <article class="controls">
+                <h5 class="cTitle">${t.app.title}</h5>
+                <div class="cBox">
+                    <numeric-input
+                        @numeric-update=${this.#onInitialAmount}
+                        legend=${t.inputs.initialAmount}
+                    ></numeric-input>
+                    <p class="numericDisplay">
+                        ${formatAmount(this.initialAmount)}
+                    </p>
+                </div>
+                <div class="cBox">
+                    <numeric-input
+                        @numeric-update=${this.#onInterestLiteral}
+                        legend=${t.inputs.interestLiteral}
+                    ></numeric-input>
+                    <p class="numericDisplay">
+                        ${formatPercent(this.interestLiteral)}
+                        ${t.inputs.interestSuffix}
+                    </p>
+                </div>
+                <div class="cBox">
+                    <numeric-input
+                        @numeric-update=${this.#onAmortizationFactor}
+                        legend=${t.inputs.amortizationFactor}
+                    ></numeric-input>
+                    <p class="numericDisplay">
+                        ${formatPercent(rate)}
+                        ${t.inputs.amortizedInterestSuffix}
+                    </p>
+                </div>
+            </article>
+        `
+    }
 
-  private _onInitialAmount(e: CustomEvent): void {
-    const update: number | undefined = e.detail
-    if (update === undefined) return
-    this._initialAmount = update
-    this.dispatchEvent(
-      new CustomEvent('cast-initial', {
-        bubbles: true,
-        detail: this._initialAmount,
-      }),
-    )
-  }
+    #onInitialAmount(e: CustomEvent): void {
+        const update: number | undefined = e.detail
+        if (update === undefined) return
+        this.initialAmount = update
+        this.dispatchEvent(
+            new CustomEvent('cast-initial', {
+                bubbles: true,
+                detail: this.initialAmount,
+            }),
+        )
+    }
 
-  private _onInterestLiteral(e: CustomEvent): void {
-    const update: number | undefined = e.detail
-    if (update === undefined) return
-    this._interestLiteral = update
-    this.dispatchEvent(
-      new CustomEvent('cast-literal', {
-        bubbles: true,
-        detail: this._interestLiteral,
-      }),
-    )
-  }
+    #onInterestLiteral(e: CustomEvent): void {
+        const update: number | undefined = e.detail
+        if (update === undefined) return
+        this.interestLiteral = update
+        this.dispatchEvent(
+            new CustomEvent('cast-literal', {
+                bubbles: true,
+                detail: this.interestLiteral,
+            }),
+        )
+    }
 
-  private _onAmortizationFactor(e: CustomEvent): void {
-    const update: number | undefined = e.detail
-    if (update === undefined) return
-    this._amortizationFactor = Math.max(1, update)
-    this.dispatchEvent(
-      new CustomEvent('cast-amortization', {
-        bubbles: true,
-        detail: this._amortizationFactor,
-      }),
-    )
-  }
+    #onAmortizationFactor(e: CustomEvent): void {
+        const update: number | undefined = e.detail
+        if (update === undefined) return
+        this.amortizationFactor = Math.max(1, update)
+        this.dispatchEvent(
+            new CustomEvent('cast-amortization', {
+                bubbles: true,
+                detail: this.amortizationFactor,
+            }),
+        )
+    }
 }
 
 declare global {
-  interface HTMLElementTagNameMap {
-    'user-inputs': UserInputs
-  }
+    interface HTMLElementTagNameMap {
+        'user-inputs': UserInputs
+    }
 }

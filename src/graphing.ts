@@ -19,19 +19,19 @@ const PLOT_FRACTION = 0.8
 
 /** Payment amounts the graph plots: a readable subset of the full ladder. */
 export function graphLadder(request: LoanRequest): number[] {
-  return paymentLadder(request).filter(
-    (_, i) => i === 0 || (i + 1) % GRAPH_LADDER_MODULUS === 0,
-  )
+    return paymentLadder(request).filter(
+        (_, i) => i === 0 || (i + 1) % GRAPH_LADDER_MODULUS === 0,
+    )
 }
 
 /** Series for the plotted payments only. */
 export function graphSeries(
-  request: LoanRequest,
-  rate: number,
+    request: LoanRequest,
+    rate: number,
 ): PaycalcSeries[] {
-  return graphLadder(request).map((payment) =>
-    simulatePaymentSeries(request, rate, payment),
-  )
+    return graphLadder(request).map((payment) =>
+        simulatePaymentSeries(request, rate, payment),
+    )
 }
 
 /**
@@ -39,38 +39,38 @@ export function graphSeries(
  * rather than looked up, so the caller owns the DOM id.
  */
 export function renderPaymentsGraph(
-  request: LoanRequest,
-  rate: number,
-  chart: SVGSVGElement,
+    request: LoanRequest,
+    rate: number,
+    chart: SVGSVGElement,
 ): void {
-  const series = graphSeries(request, rate)
-  const selection: d3.Selection<SVGSVGElement, unknown, null, undefined> =
-    d3.select(chart)
-  selection.selectAll('*').remove()
-  if (series.length === 0) return
+    const series = graphSeries(request, rate)
+    const selection: d3.Selection<SVGSVGElement, unknown, null, undefined> =
+        d3.select(chart)
+    selection.selectAll('*').remove()
+    if (series.length === 0) return
 
-  const bounds = chart.getBoundingClientRect()
-  const costScale = d3
-    .scaleLinear()
-    .domain([0, Math.max(...series[0].costLog)])
-    .range([0, bounds.height * PLOT_FRACTION])
-  const intervalScale = d3
-    .scaleLinear()
-    .domain([0, Math.max(...series[0].intervals)])
-    .range([0, bounds.width * PLOT_FRACTION])
+    const bounds = chart.getBoundingClientRect()
+    const costScale = d3
+        .scaleLinear()
+        .domain([0, Math.max(...series[0].costLog)])
+        .range([0, bounds.height * PLOT_FRACTION])
+    const intervalScale = d3
+        .scaleLinear()
+        .domain([0, Math.max(...series[0].intervals)])
+        .range([0, bounds.width * PLOT_FRACTION])
 
-  const line = d3
-    .line<number>()
-    .x((_, i) => intervalScale(series[0].intervals[i]))
-    .y((d) => costScale(d))
+    const line = d3
+        .line<number>()
+        .x((_, i) => intervalScale(series[0].intervals[i]))
+        .y((d) => costScale(d))
 
-  selection
-    .append('g')
-    .selectAll('path')
-    .data(series)
-    .join('path')
-    .attr('d', (s) => line(s.costLog) ?? '')
-    .attr('fill', 'none')
-    .attr('stroke', 'currentColor')
-    .attr('stroke-opacity', 0.6)
+    selection
+        .append('g')
+        .selectAll('path')
+        .data(series)
+        .join('path')
+        .attr('d', (s) => line(s.costLog) ?? '')
+        .attr('fill', 'none')
+        .attr('stroke', 'currentColor')
+        .attr('stroke-opacity', 0.6)
 }

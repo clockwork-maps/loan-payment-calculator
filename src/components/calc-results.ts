@@ -7,9 +7,9 @@ import { collectionRate, paycalcLadder } from 'src/core/loans.ts'
 import type { PaycalcResult } from 'src/core/types.ts'
 import { renderPaymentsGraph } from 'src/graphing.ts'
 import {
-  formatAmount,
-  formatCount,
-  formatPercent,
+    formatAmount,
+    formatCount,
+    formatPercent,
 } from 'src/utilities/formatters.ts'
 import { t } from 'src/wording.ts'
 
@@ -19,108 +19,113 @@ import shared from 'src/components.css?inline'
 /** The results view: loan summary, the two payment tables, and the cost graph. */
 @customElement('calc-results')
 export class CalcResults extends LitElement {
-  @property({ type: Number }) initialAmount = 0
-  @property({ type: Number }) interestLiteral = 0
-  @property({ type: Number }) amortizationFactor = 1
+    @property({ type: Number }) initialAmount = 0
+    @property({ type: Number }) interestLiteral = 0
+    @property({ type: Number }) amortizationFactor = 1
 
-  @state() private _results: PaycalcResult[] | null = null
+    // TypeScript private, not #private: legacy decorators cannot target # fields.
+    @state() private results: PaycalcResult[] | null = null
 
-  static styles = [unsafeCSS(shared), unsafeCSS(host)]
+    static styles = [unsafeCSS(shared), unsafeCSS(host)]
 
-  render() {
-    const rate = this._rate()
-    return html`
-      <section class="pageDisplay">
-        <header class="loanInfo">
-          <h4 class="loanDetails">
-            ${t.results.initialAmount}:
-            <span class="lnumeric">${formatAmount(this.initialAmount)}</span>
-          </h4>
-          <h4 class="loanDetails">
-            ${t.results.interest}:
-            <span class="lnumeric">${formatPercent(this.interestLiteral)}</span>
-          </h4>
-          <h4 class="loanDetails">
-            ${t.results.amortizedInterest}:
-            <span class="lnumeric">${formatPercent(rate)}</span>
-          </h4>
-        </header>
-        <article class="payTables">
-          ${this._table(0, LADDER_COLUMN_SPLIT)}
-          ${this._table(LADDER_COLUMN_SPLIT, LADDER_SIZE)}
-        </article>
-        <article class="graphicalDisplay">
-          <svg id="chart"></svg>
-        </article>
-      </section>
-    `
-  }
-
-  updated(changed: PropertyValues<this>): void {
-    const primaryChanged =
-      changed.has('initialAmount') ||
-      changed.has('interestLiteral') ||
-      changed.has('amortizationFactor')
-    if (!primaryChanged) return
-    const nonZero = this.initialAmount !== 0 && this.interestLiteral !== 0
-    if (nonZero) {
-      this._results = paycalcLadder(
-        { amount: this.initialAmount, rate: this.interestLiteral },
-        this._rate(),
-      )
-      const chart = this.renderRoot.querySelector('#chart')
-      if (chart instanceof SVGSVGElement) {
-        renderPaymentsGraph(
-          { amount: this.initialAmount, rate: this.interestLiteral },
-          this._rate(),
-          chart,
-        )
-      }
+    render() {
+        const rate = this.#rate()
+        return html`
+            <section class="pageDisplay">
+                <header class="loanInfo">
+                    <h4 class="loanDetails">
+                        ${t.results.initialAmount}:
+                        <span class="lnumeric"
+                            >${formatAmount(this.initialAmount)}</span
+                        >
+                    </h4>
+                    <h4 class="loanDetails">
+                        ${t.results.interest}:
+                        <span class="lnumeric"
+                            >${formatPercent(this.interestLiteral)}</span
+                        >
+                    </h4>
+                    <h4 class="loanDetails">
+                        ${t.results.amortizedInterest}:
+                        <span class="lnumeric">${formatPercent(rate)}</span>
+                    </h4>
+                </header>
+                <article class="payTables">
+                    ${this.#table(0, LADDER_COLUMN_SPLIT)}
+                    ${this.#table(LADDER_COLUMN_SPLIT, LADDER_SIZE)}
+                </article>
+                <article class="graphicalDisplay">
+                    <svg id="chart"></svg>
+                </article>
+            </section>
+        `
     }
-  }
 
-  private _rate(): number {
-    return collectionRate(
-      { amount: this.initialAmount, rate: this.interestLiteral },
-      this.amortizationFactor,
-    )
-  }
+    updated(changed: PropertyValues<this>): void {
+        const primaryChanged =
+            changed.has('initialAmount') ||
+            changed.has('interestLiteral') ||
+            changed.has('amortizationFactor')
+        if (!primaryChanged) return
+        const nonZero = this.initialAmount !== 0 && this.interestLiteral !== 0
+        if (nonZero) {
+            this.results = paycalcLadder(
+                { amount: this.initialAmount, rate: this.interestLiteral },
+                this.#rate(),
+            )
+            const chart = this.renderRoot.querySelector('#chart')
+            if (chart instanceof SVGSVGElement) {
+                renderPaymentsGraph(
+                    { amount: this.initialAmount, rate: this.interestLiteral },
+                    this.#rate(),
+                    chart,
+                )
+            }
+        }
+    }
 
-  private _table(from: number, to: number): TemplateResult {
-    const rows = Array.from({ length: to - from }, (_, i) => {
-      const entry = this._results?.[from + i]
-      if (entry === undefined) {
-        return html`<tr>
-          <td>${t.results.pending}</td>
-          <td>${t.results.pending}</td>
-          <td>${t.results.pending}</td>
-        </tr>`
-      }
-      return html`<tr>
-        <td>${formatAmount(entry.payment)}</td>
-        <td>${formatCount(entry.intervals)}</td>
-        <td>${formatAmount(entry.totalCost)}</td>
-      </tr>`
-    })
-    return html`
-      <table class="payTable">
-        <thead>
-          <tr>
-            <th>${t.results.payment}</th>
-            <th>${t.results.intervals}</th>
-            <th>${t.results.totalCost}</th>
-          </tr>
-        </thead>
-        <tbody>
-          ${rows}
-        </tbody>
-      </table>
-    `
-  }
+    #rate(): number {
+        return collectionRate(
+            { amount: this.initialAmount, rate: this.interestLiteral },
+            this.amortizationFactor,
+        )
+    }
+
+    #table(from: number, to: number): TemplateResult {
+        const rows = Array.from({ length: to - from }, (_, i) => {
+            const entry = this.results?.[from + i]
+            if (entry === undefined) {
+                return html`<tr>
+                    <td>${t.results.pending}</td>
+                    <td>${t.results.pending}</td>
+                    <td>${t.results.pending}</td>
+                </tr>`
+            }
+            return html`<tr>
+                <td>${formatAmount(entry.payment)}</td>
+                <td>${formatCount(entry.intervals)}</td>
+                <td>${formatAmount(entry.totalCost)}</td>
+            </tr>`
+        })
+        return html`
+            <table class="payTable">
+                <thead>
+                    <tr>
+                        <th>${t.results.payment}</th>
+                        <th>${t.results.intervals}</th>
+                        <th>${t.results.totalCost}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    ${rows}
+                </tbody>
+            </table>
+        `
+    }
 }
 
 declare global {
-  interface HTMLElementTagNameMap {
-    'calc-results': CalcResults
-  }
+    interface HTMLElementTagNameMap {
+        'calc-results': CalcResults
+    }
 }
