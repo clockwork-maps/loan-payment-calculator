@@ -1,10 +1,12 @@
-.graphicalDisplay {
+:host {
     position: relative;
+    display: block;
+    height: 11in;
+    width: 8.5in;
 }
 
-#chart {
-    position: absolute;
-    inset: 0;
+.graphicalDisplay {
+    position: relative;
 }
 
 @keyframes graphPendingPulse {
