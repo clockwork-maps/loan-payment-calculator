@@ -1,70 +1,76 @@
-import * as d3 from 'd3';
+/**
+ * The graphing edge: turns core results into an SVG with d3. Imports the core
+ * but nothing imports this module back.
+ */
 
-interface graphdata {
-    intervals: number[],
-    costLog: number[],
-    paymentRate: number
+import * as d3 from 'd3'
+
+import { paymentLadder, simulatePaymentSeries } from 'src/core/loans.ts'
+import type { LoanRequest, PaycalcSeries } from 'src/core/types.ts'
+
+/**
+ * The graph plots every GRAPH_LADDER_MODULUS-th ladder payment plus the first,
+ * so the curves stay readable at chart size.
+ */
+export const GRAPH_LADDER_MODULUS = 10
+
+/** Fraction of the chart box the axes span; the rest is margin. */
+const PLOT_FRACTION = 0.8
+
+/** Payment amounts the graph plots: a readable subset of the full ladder. */
+export function graphLadder(request: LoanRequest): number[] {
+  return paymentLadder(request).filter(
+    (_, i) => i === 0 || (i + 1) % GRAPH_LADDER_MODULUS === 0,
+  )
 }
 
-export function graphPayments(amount: number, rate: number, target: string): void{
-    function interest(amount: number, rate: number): number {
-        return amount * rate;
-    }
-    
-    function calcRates(amount: number, rate: number): number[]{
-        const floor: number = interest(amount, rate) * 1.1;
-        const increment: number = interest(amount, rate) * .1;
-        const rates: number[] = [];
-        for (let i=0; i < 40; i++) if((i+1) % 10 === 0|| i+1 === 1) {
-            rates.push(floor + (increment * i));
-        }
-        return rates;
-    } 
-    const payments: ReadonlyArray<number> = calcRates(amount, rate);
-    const pcalc: graphdata[] = [];
-    payments.forEach(payment => {
-        let cost: number = amount;
-        let totalCost: number = amount;
-        const costLog: number[] = [cost];
-        let interval: number = 0;
-        const intervals: number[] = [interval];
-        while (cost > 0) {
-            if (cost - payment <= 0) {
-                // interval++; 
-                pcalc.push({
-                    intervals: intervals,
-                    costLog: costLog,
-                    paymentRate: payment
-                });
-                cost -= payment;
-            }
-            interval++;
-            cost -= payment;
-            let tempInterest: number = interest(cost, rate);
-            cost += tempInterest;
-            totalCost += tempInterest;
-            costLog.push(totalCost);
-            intervals.push(interval);
-        }
-    })
-    // console.log('pcalc: ', pcalc);
-    console.log(document.getElementById(target));
-    const chart: d3.Selection<SVGAElement, unknown, HTMLElement, unknown> = d3.select(target);
-    chart.node()!.innerHTML = '';
-    const ctbounds: DOMRect = chart.node()!.getBoundingClientRect();
-    const ctln: number = ctbounds.width;
-    const ctht: number = ctbounds.height;
-    const costscale: d3.ScaleLinear<number, number, never> = d3.scaleLinear().domain([0, Math.max(...pcalc[0].costLog)]).range([0, ctht*.8]);
-    const intervalscale: d3.ScaleLinear<number, number, never> = d3.scaleLinear().domain([0, Math.max(...pcalc[0].intervals)]).range([0, ctln*.8]);
-    const payline = d3.line()
-    .x((d: any) => intervalscale(d.intervals)!)
-    .y((d: any) => costscale(d.costLog)!);
-    const paygraph: d3.Selection<SVGGElement, unknown, HTMLElement, unknown> = chart.append<'g'>('g');
-    // paygraph.selectAll('path')
-    // .data(pcalc.values())
-    // .join('path')
-    // .attr('d', payline)
-    // .attr('d', function(d){
-    //     return d3.line().x(d=>intervalscale(d.intervals)).y(d=>costscale(d.costLog))
-    // })
+/** Series for the plotted payments only. */
+export function graphSeries(
+  request: LoanRequest,
+  rate: number,
+): PaycalcSeries[] {
+  return graphLadder(request).map((payment) =>
+    simulatePaymentSeries(request, rate, payment),
+  )
+}
+
+/**
+ * Redraw the loan curves in the given svg element. The element is passed in
+ * rather than looked up, so the caller owns the DOM id.
+ */
+export function renderPaymentsGraph(
+  request: LoanRequest,
+  rate: number,
+  chart: SVGSVGElement,
+): void {
+  const series = graphSeries(request, rate)
+  const selection: d3.Selection<SVGSVGElement, unknown, null, undefined> =
+    d3.select(chart)
+  selection.selectAll('*').remove()
+  if (series.length === 0) return
+
+  const bounds = chart.getBoundingClientRect()
+  const costScale = d3
+    .scaleLinear()
+    .domain([0, Math.max(...series[0].costLog)])
+    .range([0, bounds.height * PLOT_FRACTION])
+  const intervalScale = d3
+    .scaleLinear()
+    .domain([0, Math.max(...series[0].intervals)])
+    .range([0, bounds.width * PLOT_FRACTION])
+
+  const line = d3
+    .line<number>()
+    .x((_, i) => intervalScale(series[0].intervals[i]))
+    .y((d) => costScale(d))
+
+  selection
+    .append('g')
+    .selectAll('path')
+    .data(series)
+    .join('path')
+    .attr('d', (s) => line(s.costLog) ?? '')
+    .attr('fill', 'none')
+    .attr('stroke', 'currentColor')
+    .attr('stroke-opacity', 0.6)
 }

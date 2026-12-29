@@ -1,4 +1,32 @@
 # Loan Payment Calculator
-This project lets a user input values for an initial amount, an interest rate, and an amortization factor and then recieve the total cost and number of payment intervals needed based on a range of procedurally generated payments. Calcuations assume interest is added to loan _after_ payment cycle, though I could possibly add a checkbox or toggle to option assuming interest added before payments are subtracted from the loan. I'm not an accountant, so forgive me if the assumption is wrong before I get around to fixing it.
 
-Got some of the main features working. Currently going to pause a bit until I have more time to figure out how to get d3 playing nicely with TS and lit element to set up the graphical representation of the loan cost/interval/payment calculations. When that's done I'll set up mobile and print formatting, (again, __possibly__) the interest option toggle, and then be done. Wanted to get some experience with lit element and it's done pretty well in that regard.
+Enter an initial amount, an interest rate, and an amortization factor; the app shows
+total cost and the number of payment intervals for a range of procedurally generated
+payments, in two tables and a d3 cost graph.
+
+## What it needs
+
+- Node.js and pnpm (`corepack enable` or your package manager of choice).
+- `pnpm install` — also enables the pre-commit gate hook.
+- `pnpm dev` to run, `pnpm check` to run the full gate (formatting, types, tests,
+  build), `pnpm build` for a production bundle in `dist/`.
+
+## Model assumptions
+
+Interest is added to the loan **after** each payment cycle. I'm not an accountant,
+so if that assumption is wrong it's a fix in `src/core/loans.ts`, not an excuse.
+A toggle for interest-before-payment is a possible future change.
+
+## Tested on
+
+- Unit tests (`pnpm test`) cover the core loan math with values pinned against the
+  pre-refactor implementation; they pass on Node 25 with vitest 5.
+- The UI has **not** been tested in a browser engine or on multiple platforms —
+  untested, not "supported".
+- Graph rendering depends on a real DOM; it is exercised only manually so far.
+
+## Known problems
+
+No known bugs. The graph draws cost curves without axes or labels, and mobile/print
+layouts are unimplemented — those are gaps in the feature set, tracked in the project
+notes, not defects.

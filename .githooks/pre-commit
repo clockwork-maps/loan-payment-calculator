@@ -1,0 +1,4 @@
+#!/bin/sh
+# Gate: nothing commits unless the whole check passes. Enabled per clone by
+# `pnpm install` (prepare script sets core.hooksPath to .githooks).
+pnpm check
