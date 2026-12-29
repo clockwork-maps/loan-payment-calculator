@@ -21,9 +21,9 @@ A toggle for interest-before-payment is a possible future change.
 
 - Unit tests (`pnpm test`) cover the core loan math with values pinned against the
   pre-refactor implementation; they pass on Node 25 with vitest 5.
-- The UI has **not** been tested in a browser engine or on multiple platforms —
-  untested, not "supported".
-- Graph rendering depends on a real DOM; it is exercised only manually so far.
+- The UI has been visually verified in a browser engine (Chromium via playwright)
+  at desktop widths, including the amortization-factor path; not verified on
+  mobile or other engines — untested, not "supported".
 
 ## Known problems
 
