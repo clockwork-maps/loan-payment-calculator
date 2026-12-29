@@ -1,3 +1,12 @@
+.graphicalDisplay {
+    position: relative;
+}
+
+#chart {
+    position: absolute;
+    inset: 0;
+}
+
 @keyframes graphPendingPulse {
     0%,
     100% {
@@ -10,10 +19,19 @@
 }
 
 .graphPending {
-    align-self: center;
-    margin: auto;
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0;
     font-family: var(--textDetail);
     font-size: 0.9rem;
     color: var(--OBInk);
+    background-color: color-mix(
+        in srgb,
+        var(--secondaryColor) 80%,
+        transparent
+    );
     animation: graphPendingPulse 1.2s ease-in-out infinite;
 }

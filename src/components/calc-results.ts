@@ -1,6 +1,6 @@
 // biome-ignore-all assist/source/organizeImports: style imports stay in their own last block
 import type { PropertyValues, TemplateResult } from 'lit'
-import { html, LitElement, unsafeCSS } from 'lit'
+import { html, LitElement, nothing, unsafeCSS } from 'lit'
 import { customElement, property, state } from 'lit/decorators.js'
 import { LADDER_COLUMN_SPLIT, LADDER_SIZE } from 'src/core/constants.ts'
 import { collectionRate, paycalcLadder } from 'src/core/loans.ts'
@@ -99,12 +99,13 @@ export class CalcResults extends LitElement {
                     ${this.#table(LADDER_COLUMN_SPLIT, LADDER_SIZE)}
                 </article>
                 <article class="graphicalDisplay">
+                    <svg id="chart"></svg>
                     ${
                         this.graphPending
                             ? html`<p class="graphPending">
                                   ${t.results.drawingGraph}
                               </p>`
-                            : html`<svg id="chart"></svg>`
+                            : nothing
                     }
                 </article>
             </section>
