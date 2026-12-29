@@ -101,7 +101,7 @@ export function renderPaymentsGraph(
         .attr('text-anchor', 'middle')
         .text(t.results.intervals)
 
-    const draw = (left: number): void => {
+    const draw = (left: number, tickWidth: number): void => {
         const plotWidth = Math.max(0, bounds.width - left - MARGIN.right)
         const x = d3
             .scaleLinear()
@@ -147,7 +147,9 @@ export function renderPaymentsGraph(
 
         yCaption.attr(
             'transform',
-            `translate(14,${MARGIN.top + innerHeight / 2}) rotate(-90)`,
+            `translate(${Math.max(8, left - (tickWidth ?? 0) - CAPTION_GAP - 8)},${
+                MARGIN.top + innerHeight / 2
+            }) rotate(-90)`,
         )
         xCaption
             .attr('x', left + plotWidth / 2)
@@ -155,19 +157,19 @@ export function renderPaymentsGraph(
     }
 
     // Pass one: the axis at the floor, just wide enough to measure tick labels.
-    draw(MARGIN.minLeft)
-    const tickWidth = d3.max(
+    draw(MARGIN.minLeft, 0)
+    const measuredTickWidth = d3.max(
         yAxis.selectAll<SVGTextElement, unknown>('.tick text').nodes(),
         (node) => node.getBBox().width,
     )
     const captionWidth = yCaption.node()?.getBBox().width ?? 0
     const left = Math.max(
         MARGIN.minLeft,
-        captionWidth + CAPTION_GAP + (tickWidth ?? 0) + TICK_GAP,
+        captionWidth + CAPTION_GAP + (measuredTickWidth ?? 0) + TICK_GAP,
     )
 
     // Pass two: the axis sits exactly far enough out for its labels and caption.
-    draw(left)
+    draw(left, measuredTickWidth ?? 0)
 
     const plotWidth = Math.max(0, bounds.width - left - MARGIN.right)
     const xScale = d3
